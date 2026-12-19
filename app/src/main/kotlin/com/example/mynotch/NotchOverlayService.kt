@@ -60,7 +60,7 @@ class NotchOverlayService : AccessibilityService() {
         super.onServiceConnected(); instance = this
         wm = getSystemService(WINDOW_SERVICE) as WindowManager
         val d = resources.displayMetrics.density
-        ringSize = (28 * d).toInt(); expW = (340 * d).toInt(); expH = (60 * d).toInt()
+        ringSize = (20 * d).toInt(); expW = (340 * d).toInt(); expH = (60 * d).toInt()
         stroke = (2 * d).toInt(); camGap = (48 * d).toInt(); camY = (28 * d).toInt()
 
         bg = GradientDrawable().apply { shape = GradientDrawable.OVAL; setColor(Color.TRANSPARENT); setStroke(stroke, ringColor) }
@@ -100,7 +100,7 @@ class NotchOverlayService : AccessibilityService() {
 
         if (Build.VERSION.SDK_INT >= 30) {
             wm.currentWindowMetrics.windowInsets.displayCutout?.boundingRects?.firstOrNull()?.let { r ->
-                ringSize = maxOf(r.width(), r.height()) + (2 * d).toInt(); camGap = r.width() + (18 * d).toInt()
+                ringSize = (maxOf(r.width(), r.height()) + (2 * d).toInt()) / 2; camGap = r.width() + (18 * d).toInt()
                 bannerGap.layoutParams = LinearLayout.LayoutParams(camGap, 1)
                 controlsGap.layoutParams = LinearLayout.LayoutParams(camGap, 1)
                 camY = r.centerY(); params.width = ringSize; params.height = ringSize; params.y = (camY - ringSize / 2).coerceAtLeast(0)
