@@ -51,23 +51,23 @@ class NotchOverlayService : AccessibilityService() {
     private lateinit var receiver: BroadcastReceiver
 
     private val handler = Handler(Looper.getMainLooper())
-    private var pulse: ObjectAnimator? = null
+    private var blinkTask: Runnable? = null
     private var collapseTask: Runnable? = null
     private var ringSize = 0; private var expW = 0; private var expH = 0; private var stroke = 0; private var camY = 0; private var camGap = 0
-    private var expanded = false; private var torchOn = false; private var ringColor = Color.parseColor("#33FFFFFF")
+    private var expanded = false; private var torchOn = false; private var ringColor = Color.TRANSPARENT
 
     override fun onServiceConnected() {
         super.onServiceConnected(); instance = this
         wm = getSystemService(WINDOW_SERVICE) as WindowManager
         val d = resources.displayMetrics.density
-        ringSize = (36 * d).toInt(); expW = (340 * d).toInt(); expH = (60 * d).toInt()
-        stroke = (3 * d).toInt(); camGap = (48 * d).toInt(); camY = (28 * d).toInt()
+        ringSize = (28 * d).toInt(); expW = (340 * d).toInt(); expH = (60 * d).toInt()
+        stroke = (2 * d).toInt(); camGap = (48 * d).toInt(); camY = (28 * d).toInt()
 
         bg = GradientDrawable().apply { shape = GradientDrawable.OVAL; setColor(Color.TRANSPARENT); setStroke(stroke, ringColor) }
         leftRow = LinearLayout(this).apply { orientation = LinearLayout.HORIZONTAL; gravity = Gravity.CENTER_VERTICAL or Gravity.END; setPadding((6 * d).toInt(), 0, (4 * d).toInt(), 0) }
         rightRow = LinearLayout(this).apply { orientation = LinearLayout.HORIZONTAL; gravity = Gravity.CENTER_VERTICAL or Gravity.START; setPadding((4 * d).toInt(), 0, (6 * d).toInt(), 0) }
-        leftScroll = HorizontalScrollView(this).apply { isHorizontalScrollBarEnabled = false; layoutParams = LinearLayout.LayoutParams(0, -1, 1f); addView(leftRow) }
-        rightScroll = HorizontalScrollView(this).apply { isHorizontalScrollBarEnabled = false; layoutParams = LinearLayout.LayoutParams(0, -1, 1f); addView(rightRow) }
+        leftScroll = HorizontalScrollView(this).apply { isHorizontalScrollBarEnabled = false; isFillViewport = true; layoutParams = LinearLayout.LayoutParams(0, -1, 1f); addView(leftRow) }
+        rightScroll = HorizontalScrollView(this).apply { isHorizontalScrollBarEnabled = false; isFillViewport = true; layoutParams = LinearLayout.LayoutParams(0, -1, 1f); addView(rightRow) }
         controlsGap = View(this).apply { layoutParams = LinearLayout.LayoutParams(camGap, 1) }
 
         val lArr = arrowBtn("‹") { leftScroll.smoothScrollBy(-(100 * d).toInt(), 0); autoCollapse(7000) }
@@ -100,7 +100,7 @@ class NotchOverlayService : AccessibilityService() {
 
         if (Build.VERSION.SDK_INT >= 30) {
             wm.currentWindowMetrics.windowInsets.displayCutout?.boundingRects?.firstOrNull()?.let { r ->
-                ringSize = maxOf(r.width(), r.height()) + (8 * d).toInt(); camGap = r.width() + (18 * d).toInt()
+                ringSize = maxOf(r.width(), r.height()) + (2 * d).toInt(); camGap = r.width() + (18 * d).toInt()
                 bannerGap.layoutParams = LinearLayout.LayoutParams(camGap, 1)
                 controlsGap.layoutParams = LinearLayout.LayoutParams(camGap, 1)
                 camY = r.centerY(); params.width = ringSize; params.height = ringSize; params.y = (camY - ringSize / 2).coerceAtLeast(0)
@@ -195,7 +195,7 @@ class NotchOverlayService : AccessibilityService() {
     private fun btn(t: String, f: () -> Unit) = TextView(this).apply { text = t; textSize = 17f; setTextColor(Color.WHITE); gravity = Gravity.CENTER; val p = (8 * resources.displayMetrics.density).toInt(); setPadding(p, 0, p, 0); setOnClickListener { f(); autoCollapse(7000) } }
 
     private fun toPill(strokeColor: Int) {
-        collapseTask?.let { handler.removeCallbacks(it) }; pulse?.cancel(); container.alpha = 1f
+        collapseTask?.let { handler.removeCallbacks(it) }; blinkTask?.let { handler.removeCallbacks(it) }; container.animate().cancel(); container.alpha = 1f
         val d = resources.displayMetrics.density; val sw = params.width; val sh = params.height
         bg.shape = GradientDrawable.RECTANGLE; bg.cornerRadius = 100f * d; bg.setColor(Color.BLACK); bg.setStroke((1 * d).toInt(), strokeColor)
         expanded = true
@@ -215,9 +215,17 @@ class NotchOverlayService : AccessibilityService() {
     }
 
     private fun autoCollapse(ms: Long) { collapseTask?.let { handler.removeCallbacks(it) }; collapseTask = Runnable { if (expanded) collapse() }.also { handler.postDelayed(it, ms) } }
-    private fun setIdleRing() { pulse?.cancel(); container.alpha = 1f; ringColor = Color.parseColor("#33FFFFFF"); if (!expanded) bg.setStroke(stroke, ringColor) }
-    private fun startPulse() { pulse?.cancel(); pulse = ObjectAnimator.ofFloat(container, "alpha", 1f, 0.35f).apply { duration = 900; repeatMode = ValueAnimator.REVERSE; repeatCount = ValueAnimator.INFINITE; start() } }
+    private fun setIdleRing() { blinkTask?.let { handler.removeCallbacks(it) }; container.animate().cancel(); container.alpha = 1f; ringColor = Color.TRANSPARENT; if (!expanded) bg.setStroke(stroke, ringColor) }
+    private fun startPulse() {
+        blinkTask?.let { handler.removeCallbacks(it) }
+        blinkTask = object : Runnable {
+            override fun run() {
+                if (!expanded) container.animate().alpha(1f).setDuration(250).withEndAction { container.animate().alpha(0.15f).setDuration(600).start() }.start()
+                handler.postDelayed(this, 10_000L)
+            }
+        }.also { handler.post(it) }
+    }
     override fun onAccessibilityEvent(event: AccessibilityEvent?) {}
     override fun onInterrupt() {}
-    override fun onDestroy() { super.onDestroy(); instance = null; pulse?.cancel(); collapseTask?.let { handler.removeCallbacks(it) }; if (::receiver.isInitialized) unregisterReceiver(receiver); if (::container.isInitialized) wm.removeView(container) }
+    override fun onDestroy() { super.onDestroy(); instance = null; blinkTask?.let { handler.removeCallbacks(it) }; collapseTask?.let { handler.removeCallbacks(it) }; if (::receiver.isInitialized) unregisterReceiver(receiver); if (::container.isInitialized) wm.removeView(container) }
 }
