@@ -38,7 +38,7 @@ class MainActivity : Activity() {
         root.addView(header)
 
         val sub = TextView(this).apply {
-            text = "Select options for the notch (scroll down for all 20 items & permissions):"
+            text = "Select options for the notch (scroll down for all 21 items & permissions):"
             textSize = 13f
             setTextColor(Color.parseColor("#B0B0B0"))
             setPadding((20 * density).toInt(), 0, (20 * density).toInt(), (10 * density).toInt())
@@ -83,13 +83,14 @@ class MainActivity : Activity() {
             Triple("show_torch", "Flashlight (🔦)", true),
             Triple("show_snap", "Screenshot (📸)", true),
             Triple("show_lock", "Lock screen (🔒)", true),
-            Triple("show_notifications", "Open Notification shade (🔔↓)", false),
-            Triple("show_quick_settings", "Open Quick Settings (⚙️↓)", false),
+            Triple("show_notifications", "Open Notification shade (🔔)", false),
+            Triple("show_quick_settings", "Open Quick Settings (⚙️)", false),
             Triple("show_recents", "Recent apps (▢)", false),
             Triple("show_home", "Home button (⌂)", false),
             Triple("show_back", "Back button (◁)", false),
             Triple("show_split_screen", "Split screen (◧)", false),
             Triple("show_power_menu", "Power menu (⏻)", false),
+            Triple("show_nfc", "NFC settings shortcut (📶)", false),
 
             Triple("show_battery", "Battery % (🔋)", true),
             Triple("show_clock", "Current time (🕒)", false),
@@ -130,6 +131,11 @@ class MainActivity : Activity() {
             setOnClickListener { startActivity(Intent(Settings.ACTION_NOTIFICATION_LISTENER_SETTINGS)) }
         })
 
+        layout.addView(Button(this).apply {
+            text = "Open Do Not Disturb Access"
+            setOnClickListener { startActivity(Intent(Settings.ACTION_NOTIFICATION_POLICY_ACCESS_SETTINGS)) }
+        })
+
         scroll.addView(layout)
         root.addView(scroll)
 
@@ -154,3 +160,4 @@ class MainActivity : Activity() {
         setContentView(root)
     }
 }
+
