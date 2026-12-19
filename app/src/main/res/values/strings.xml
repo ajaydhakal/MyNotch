@@ -1,0 +1,7 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="app_name">MyNotch</string>
+    <string name="notch_service_desc">Draws a tappable shortcut zone over your camera cutout.</string>
+</resources>
+
+
