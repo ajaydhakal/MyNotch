@@ -3,8 +3,12 @@ package com.example.mynotch
 import android.app.Activity
 import android.content.Context
 import android.content.Intent
+import android.graphics.Color
+import android.graphics.drawable.GradientDrawable
+import android.os.Build
 import android.os.Bundle
 import android.provider.Settings
+import android.view.Gravity
 import android.widget.Button
 import android.widget.CheckBox
 import android.widget.LinearLayout
@@ -17,29 +21,57 @@ class MainActivity : Activity() {
         super.onCreate(savedInstanceState)
 
         val prefs = getSharedPreferences("mynotch_prefs", Context.MODE_PRIVATE)
+        val density = resources.displayMetrics.density
+
+        val root = LinearLayout(this).apply {
+            orientation = LinearLayout.VERTICAL
+            fitsSystemWindows = true
+            setBackgroundColor(Color.parseColor("#121212"))
+        }
+
+        val header = TextView(this).apply {
+            text = "MyNotch Settings"
+            textSize = 20f
+            setTextColor(Color.WHITE)
+            setPadding((20 * density).toInt(), (16 * density).toInt(), (20 * density).toInt(), (6 * density).toInt())
+        }
+        root.addView(header)
+
+        val sub = TextView(this).apply {
+            text = "Select options for the notch (scroll down for all 20 items & permissions):"
+            textSize = 13f
+            setTextColor(Color.parseColor("#B0B0B0"))
+            setPadding((20 * density).toInt(), 0, (20 * density).toInt(), (10 * density).toInt())
+        }
+        root.addView(sub)
 
         val scroll = ScrollView(this).apply {
+            layoutParams = LinearLayout.LayoutParams(
+                LinearLayout.LayoutParams.MATCH_PARENT,
+                0,
+                1f
+            )
             isVerticalScrollBarEnabled = true
             isScrollbarFadingEnabled = false
             scrollBarStyle = ScrollView.SCROLLBARS_INSIDE_OVERLAY
+            scrollBarSize = (6 * density).toInt()
+            if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.Q) {
+                verticalScrollbarThumbDrawable = GradientDrawable().apply {
+                    shape = GradientDrawable.RECTANGLE
+                    cornerRadius = 6f * density
+                    setColor(Color.parseColor("#2979FF"))
+                }
+                verticalScrollbarTrackDrawable = GradientDrawable().apply {
+                    shape = GradientDrawable.RECTANGLE
+                    setColor(Color.parseColor("#2A2A2A"))
+                }
+            }
         }
 
         val layout = LinearLayout(this).apply {
             orientation = LinearLayout.VERTICAL
-            setPadding(56, 64, 56, 120)
+            setPadding((20 * density).toInt(), (8 * density).toInt(), (28 * density).toInt(), (32 * density).toInt())
         }
-
-        layout.addView(TextView(this).apply {
-            text = "MyNotch Settings"
-            textSize = 22f
-            setPadding(0, 0, 0, 24)
-        })
-
-        layout.addView(TextView(this).apply {
-            text = "Choose what appears when you tap the notch (scroll down for all options & permissions):"
-            textSize = 14f
-            setPadding(0, 0, 0, 16)
-        })
 
         val options = listOf(
             Triple("show_media", "Music controls bar (when playing)", true),
@@ -71,8 +103,9 @@ class MainActivity : Activity() {
             val cb = CheckBox(this).apply {
                 text = label
                 textSize = 15f
+                setTextColor(Color.WHITE)
                 isChecked = prefs.getBoolean(key, defaultVal)
-                setPadding(12, 16, 0, 16)
+                setPadding((8 * density).toInt(), (14 * density).toInt(), 0, (14 * density).toInt())
                 setOnCheckedChangeListener { _, checked ->
                     prefs.edit().putBoolean(key, checked).apply()
                 }
@@ -83,24 +116,41 @@ class MainActivity : Activity() {
         layout.addView(TextView(this).apply {
             text = "\nSystem Permissions"
             textSize = 16f
-            setPadding(0, 28, 0, 12)
+            setTextColor(Color.WHITE)
+            setPadding(0, (20 * density).toInt(), 0, (10 * density).toInt())
         })
 
         layout.addView(Button(this).apply {
             text = "Open Accessibility Settings"
-            setOnClickListener {
-                startActivity(Intent(Settings.ACTION_ACCESSIBILITY_SETTINGS))
-            }
+            setOnClickListener { startActivity(Intent(Settings.ACTION_ACCESSIBILITY_SETTINGS)) }
         })
 
         layout.addView(Button(this).apply {
             text = "Open Notification Access"
-            setOnClickListener {
-                startActivity(Intent(Settings.ACTION_NOTIFICATION_LISTENER_SETTINGS))
-            }
+            setOnClickListener { startActivity(Intent(Settings.ACTION_NOTIFICATION_LISTENER_SETTINGS)) }
         })
 
         scroll.addView(layout)
-        setContentView(scroll)
+        root.addView(scroll)
+
+        val navBar = LinearLayout(this).apply {
+            orientation = LinearLayout.HORIZONTAL
+            gravity = Gravity.CENTER
+            setBackgroundColor(Color.parseColor("#1E1E1E"))
+            setPadding((16 * density).toInt(), (8 * density).toInt(), (16 * density).toInt(), (12 * density).toInt())
+        }
+        navBar.addView(Button(this).apply {
+            text = "▲ Scroll Up"
+            layoutParams = LinearLayout.LayoutParams(0, LinearLayout.LayoutParams.WRAP_CONTENT, 1f)
+            setOnClickListener { scroll.smoothScrollBy(0, -(400 * density).toInt()) }
+        })
+        navBar.addView(Button(this).apply {
+            text = "▼ Scroll Down"
+            layoutParams = LinearLayout.LayoutParams(0, LinearLayout.LayoutParams.WRAP_CONTENT, 1f)
+            setOnClickListener { scroll.smoothScrollBy(0, (400 * density).toInt()) }
+        })
+        root.addView(navBar)
+
+        setContentView(root)
     }
 }
